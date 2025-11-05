@@ -1,0 +1,25 @@
+# Stage 1: Build
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# Copy .sln and .csproj files
+COPY *.sln .
+COPY src/Core/TechnicalTest.Domain/*.csproj src/Core/TechnicalTest.Domain/
+COPY src/Core/TechnicalTest.Application/*.csproj src/Core/TechnicalTest.Application/
+COPY src/Infrastructure/TechnicalTest.Infrastructure/*.csproj src/Infrastructure/TechnicalTest.Infrastructure/
+COPY src/Presentation/TechnicalTest.API/*.csproj src/Presentation/TechnicalTest.API/
+COPY tests/TechnicalTest.Application.Tests/*.csproj tests/TechnicalTest.Application.Tests/
+
+# Restore dependencies
+RUN dotnet restore
+
+# Copy all source code and build
+COPY . .
+WORKDIR /src/src/Presentation/TechnicalTest.API
+RUN dotnet publish -c Release -o /app/publish
+
+# Stage 2: Final
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "TechnicalTest.API.dll"]
